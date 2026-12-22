@@ -25,6 +25,8 @@ export type ProfileExtendedBaseEntity = {
   minecraftVersion: string;
   clientVersion: string;
   launchVersion: string;
+  loaderVersion?: string | null;
+  javaName?: string | null;
   iconBase64: string;
   priority: number;
   background: string;
@@ -55,6 +57,14 @@ export type JavaVersionBaseEntity = {
   name: string;
   version: string;
   majorVersion: number;
+  isCustom: boolean;
+  platforms: string[];
+};
+
+// Omitted fields keep their current value; an empty javaName selects the game's default Java.
+export type ProfileRuntimeChange = {
+  loaderVersion?: string;
+  javaName?: string;
 };
 
 export type ProfileFolderBaseEntity = {

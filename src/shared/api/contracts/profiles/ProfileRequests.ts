@@ -1,6 +1,7 @@
 import {
   GameLoaderOption,
   JavaVersionBaseEntity,
+  ProfileRuntimeChange,
   PlayerBaseEntity,
   ProfileBaseEntity,
   ProfileExtendedBaseEntity,
@@ -105,6 +106,12 @@ export type TGameVersionsRequest = {
 };
 export type TGameVersionsResponse = ResponseBaseEntity & {
   data: string[];
+};
+
+// Выбор версии загрузчика и Java
+export type TPutProfileRuntimeRequest = ProfileRuntimeChange & { profileName: string };
+export type TPutProfileRuntimeResponse = ResponseBaseEntity & {
+  data: ProfileBaseEntity;
 };
 
 export type TJavaVersionsRequest = {};

@@ -23,6 +23,7 @@ import {
   TPostLoadProfileModRequest,
   TPostProfilesRequest,
   TPutProfileRequest,
+  TPutProfileRuntimeRequest,
   TRemoveProfileModRequest,
 } from '@/shared/api/contracts';
 import { profileService } from '@/shared/services/ProfileService';
@@ -35,6 +36,7 @@ export const profileKeys = {
   creating: () => [...profileKeys.all, 'creating'] as const,
   reading: () => [...profileKeys.all, 'reading'] as const,
   editing: () => [...profileKeys.all, 'editing'] as const,
+  changingRuntime: () => [...profileKeys.all, 'changingRuntime'] as const,
   deleting: () => [...profileKeys.all, 'deleting'] as const,
   deletingAll: () => [...profileKeys.all, 'deletingAll'] as const,
   deletingPlayers: () => [...profileKeys.all, 'deletingPlayers'] as const,
@@ -277,6 +279,21 @@ export const useGetGameVersions = (
     queryFn: async () => await profileService.getGameVersions(body),
     select: (data) => data.data.data,
     ...options,
+  });
+};
+
+export const useChangeProfileRuntime = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationKey: profileKeys.changingRuntime(),
+    mutationFn: (data: TPutProfileRuntimeRequest) => profileService.changeRuntime(data),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: profileKeys.all });
+    },
+    onError: (error) => {
+      isAxiosError({ toast, error });
+    },
   });
 };
 

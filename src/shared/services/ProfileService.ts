@@ -23,6 +23,8 @@ import {
   TPostProfilesResponse,
   TPutProfileRequest,
   TPutProfileResponse,
+  TPutProfileRuntimeRequest,
+  TPutProfileRuntimeResponse,
   TRemoveProfileModRequest,
   TRemoveProfileModResponse,
 } from '@/shared/api/contracts';
@@ -84,6 +86,16 @@ class ProfileService {
 
   async editProfile(body: TPutProfileRequest): Promise<AxiosResponse<TPutProfileResponse>> {
     return await $api.put<TPutProfileResponse>(this.BASE_URL, body);
+  }
+
+  async changeRuntime({
+    profileName,
+    ...change
+  }: TPutProfileRuntimeRequest): Promise<AxiosResponse<TPutProfileRuntimeResponse>> {
+    return await $api.put<TPutProfileRuntimeResponse>(
+      `${this.BASE_URL}/${encodeURIComponent(profileName)}/runtime`,
+      change,
+    );
   }
 
   async deleteProfile({

@@ -1,22 +1,21 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { FormEvent, useEffect, useRef, useState } from 'react';
 import { Ubuntu_Mono } from 'next/font/google';
-import { SubmitHandler, useForm } from 'react-hook-form';
-import { ArrowBigDownDash, ChevronsUpDown, Package2Icon } from 'lucide-react';
+import { ArrowBigDownDash, Package2Icon } from 'lucide-react';
 
 import { useConnectionHub } from '../lib/useConnectionHub';
 
-import { JavaVersionBaseEntity, ProfileExtendedBaseEntity, RestoreProfileSchemaType, } from '@/shared/api/contracts';
+import { RuntimeFields } from './RuntimeFields';
+
+import { ProfileExtendedBaseEntity, ProfileRuntimeChange } from '@/shared/api/contracts';
+import { useChangeProfileRuntime } from '@/shared/hooks';
+import { getRuntimeChange } from '@/shared/lib/profiles/runtime';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
 import { Progress } from '@/shared/ui/progress';
 import { Textarea } from '@/shared/ui/textarea';
 import { Icons } from '@/shared/ui/icons';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/shared/ui/form';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, } from '@/shared/ui/command';
-import { Separator } from '@/shared/ui/separator';
-import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover';
 
 interface DownloadClientHubProps {
   profile?: ProfileExtendedBaseEntity;
@@ -30,12 +29,12 @@ const ubuntuMono = Ubuntu_Mono({
 });
 
 export function DownloadClientHub(props: DownloadClientHubProps) {
-  const [javaVersionsOpen, setJavaVersionsOpen] = useState(false);
-  const onOpenJavaVersionsChange = () => setJavaVersionsOpen((prev) => !prev);
+  const { profile } = props;
+  const [picked, setPicked] = useState<ProfileRuntimeChange>({});
+  const { mutateAsync: changeRuntime, isPending: isChangingRuntime } = useChangeProfileRuntime();
 
   const {
     onDownloadDistributive,
-    onDownloadJavaDistributive,
     onBuildDistributive,
     isDisable,
     isPacked,
@@ -45,21 +44,23 @@ export function DownloadClientHub(props: DownloadClientHubProps) {
     logs,
   } = useConnectionHub(props);
 
-  // const javaVersions = useGetJavaVersions();
-  const javaVersions: { data?: JavaVersionBaseEntity[] } = { data: [] };
+  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!profile) return;
 
-  const form = useForm<RestoreProfileSchemaType>();
+    const change = getRuntimeChange(profile, picked);
 
-  const onSubmit: SubmitHandler<RestoreProfileSchemaType> = async (
-    data: RestoreProfileSchemaType,
-  ) => {
-    if (!data.javaVersion) {
-      onDownloadDistributive();
-      return;
+    if (change) {
+      try {
+        await changeRuntime({ profileName: profile.profileName, ...change });
+      } catch {
+        // The mutation has already shown the reason; downloading would install the old versions.
+        return;
+      }
+      setPicked({});
     }
 
-    const selectedJavaVersion = JSON.parse(data.javaVersion) as JavaVersionBaseEntity;
-    onDownloadJavaDistributive(selectedJavaVersion);
+    onDownloadDistributive();
   };
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -78,108 +79,41 @@ export function DownloadClientHub(props: DownloadClientHubProps) {
         </h5>
         <div
           className="grid grid-rows-3 grid-cols-1 xl:grid-rows-2 xl:grid-cols-2 min-[1920px]:grid-cols-[400px_400px_1fr] min-[1920px]:grid-rows-1 gap-6">
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)}>
-              <div className="flex flex-col h-full rounded-lg border bg-card text-card-foreground shadow-sm p-6 gap-3">
-                <div className="flex flex-col gap-y-1">
-                  <h6 className="text-xl font-bold">Шаг первый</h6>
-                  <p className="text-sm text-gray-700 dark:text-gray-300">
-                    Необходимо загрузить клиент
-                  </p>
-                </div>
-
-                <FormField
-                  control={form.control}
-                  name="javaVersion"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Выберите версию Java</FormLabel>
-                      <FormControl>
-                        <Popover open={javaVersionsOpen} onOpenChange={onOpenJavaVersionsChange}>
-                          <PopoverTrigger asChild>
-                            <Button
-                              variant="outline"
-                              role="combobox"
-                              className="w-full flex justify-between items-center"
-                            >
-                              <span className="truncate grow mr-2 text-start">
-                                {field.value && (JSON.parse(field.value) as JavaVersionBaseEntity)
-                                  ? `${(JSON.parse(field.value) as JavaVersionBaseEntity).name}@${(JSON.parse(field.value) as JavaVersionBaseEntity).version}`
-                                  : 'По умолчанию'}
-                              </span>
-                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50"/>
-                            </Button>
-                          </PopoverTrigger>
-                          <PopoverContent>
-                            <Command>
-                              <CommandInput placeholder="Поиск версий..."/>
-                              <CommandList>
-                                <CommandEmpty>Версия не найдена</CommandEmpty>
-                                <CommandGroup>
-                                  <CommandItem
-                                    onSelect={() => {
-                                      form.resetField('javaVersion');
-                                      onOpenJavaVersionsChange();
-                                    }}
-                                  >
-                                    <div className="flex items-center gap-x-5">
-                                      <div className="flex flex-col gap-y-1">
-                                        <span className="font-bold">По умолчанию</span>
-                                        <span className="text-muted-foreground">
-                                          На выбор сервера
-                                        </span>
-                                      </div>
-                                    </div>
-                                  </CommandItem>
-                                  <Separator className="my-2"/>
-                                  {javaVersions.data &&
-                                    javaVersions.data.map((version, i) => (
-                                      <CommandItem
-                                        value={JSON.stringify(version)}
-                                        key={`${version.name}-${version.version}-${i}`}
-                                        onSelect={() => {
-                                          field.onChange(JSON.stringify(version));
-                                          onOpenJavaVersionsChange();
-                                        }}
-                                      >
-                                        <div className="flex items-center gap-x-5">
-                                          <span className="font-extrabold text-md">
-                                            {version.majorVersion}
-                                          </span>
-                                          <div className="flex flex-col gap-y-1">
-                                            <span className="font-bold">{version.name}</span>
-                                            <span className="text-muted-foreground">
-                                              {version.version}
-                                            </span>
-                                          </div>
-                                        </div>
-                                      </CommandItem>
-                                    ))}
-                                </CommandGroup>
-                              </CommandList>
-                            </Command>
-                          </PopoverContent>
-                        </Popover>
-                      </FormControl>
-                      <FormMessage/>
-                    </FormItem>
-                  )}
-                />
-                <div className="flex gap-x-2 mt-auto">
-                  <Button
-                    className="w-fit font-semibold"
-                    disabled={
-                      !isConnected || isDisable || !props.profile || !props.profile.hasUpdate
-                    }
-                  >
-                    {isDisable && <Icons.spinner className="mr-2 h-4 w-4 animate-spin"/>}
-                    <ArrowBigDownDash width={16} height={16} className="mr-2"/>
-                    Загрузить
-                  </Button>
-                </div>
+          <form onSubmit={onSubmit}>
+            <div className="flex flex-col h-full rounded-lg border bg-card text-card-foreground shadow-sm p-6 gap-3">
+              <div className="flex flex-col gap-y-1">
+                <h6 className="text-xl font-bold">Шаг первый</h6>
+                <p className="text-sm text-gray-700 dark:text-gray-300">
+                  Необходимо загрузить клиент
+                </p>
               </div>
-            </form>
-          </Form>
+
+              {profile && (
+                <RuntimeFields
+                  profile={profile}
+                  picked={picked}
+                  disabled={isDisable || isChangingRuntime}
+                  onPick={setPicked}
+                />
+              )}
+              <div className="flex gap-x-2 mt-auto">
+                <Button
+                  className="w-fit font-semibold"
+                  disabled={
+                    !isConnected ||
+                    isDisable ||
+                    isChangingRuntime ||
+                    !props.profile ||
+                    !props.profile.hasUpdate
+                  }
+                >
+                  {(isDisable || isChangingRuntime) && <Icons.spinner className="mr-2 h-4 w-4 animate-spin"/>}
+                  <ArrowBigDownDash width={16} height={16} className="mr-2"/>
+                  Загрузить
+                </Button>
+              </div>
+            </div>
+          </form>
 
           <div className="flex flex-col rounded-lg text-card-foreground shadow-sm relative ">
             <div

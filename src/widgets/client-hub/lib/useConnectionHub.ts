@@ -3,7 +3,7 @@ import { HubConnection, HubConnectionBuilder } from '@microsoft/signalr';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
-import { JavaVersionBaseEntity, ProfileExtendedBaseEntity } from '@/shared/api/contracts';
+import { ProfileExtendedBaseEntity } from '@/shared/api/contracts';
 import { getApiBaseUrl } from '@/shared/lib/utils';
 import { useProfileCardStore } from '@/shared/store/profileCardStore';
 import { EntityState } from '@/shared/enums';
@@ -176,31 +176,6 @@ export const useConnectionHub = (props: ConnectionHubProps) => {
       });
   };
 
-  const onDownloadJavaDistributive = (javaVersion: JavaVersionBaseEntity) => {
-    setIsPacked(true);
-    setIsRestoring(true);
-    setProfileCardState(EntityState.ENTITY_STATE_LOADING);
-    connectionHub
-      ?.invoke('RestoreAndChangeBootstrapVersion', profile?.profileName, javaVersion)
-      .then(() => {
-        setIsConnected(true);
-      })
-      .catch((error) => {
-        toast.error('Ошибка', {
-          description: JSON.stringify(error),
-        });
-
-        if (profile) {
-          setProfileCardState(profile.state);
-        }
-      })
-      .finally(() => {
-        setIsRestoring(false);
-        setProfileCardState(EntityState.ENTITY_STATE_LOADING);
-        resyncProfile();
-      });
-  };
-
   const onBuildDistributive = () => {
     setIsPacked(false);
     setIsRestoring(true);
@@ -229,7 +204,6 @@ export const useConnectionHub = (props: ConnectionHubProps) => {
 
   return {
     onDownloadDistributive,
-    onDownloadJavaDistributive,
     onBuildDistributive,
     isDisable: isRestoring,
     isConnected,

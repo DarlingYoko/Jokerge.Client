@@ -75,10 +75,6 @@ export const EditProfileSchema = z.object({
   .optional(),
 });
 
-export const RestoreProfileSchema = z.object({
-  javaVersion: z.string().optional(),
-});
-
 export const EditImageProfileSchema = z.object({
   icon: z.any(),
   background: z.any(),
@@ -87,5 +83,4 @@ export const EditImageProfileSchema = z.object({
 export type EditImageProfileSchemaType = z.infer<typeof EditImageProfileSchema>;
 export type CreateProfileFormSchemaType = z.infer<typeof CreateProfileSchema>;
 export type EditProfileFormSchemaType = z.infer<typeof EditProfileSchema>;
-export type RestoreProfileSchemaType = z.infer<typeof RestoreProfileSchema>;
 export type ModDetailsEntitySchemaType = z.infer<typeof ModDetailsEntitySchema>;
