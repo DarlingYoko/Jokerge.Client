@@ -12,6 +12,7 @@ import { FilesTable } from '@/widgets/files-table';
 import { DownloadClientHub } from '@/widgets/client-hub';
 import { AddingFilesWhitelistDialog } from '@/widgets/adding-files-whitelist-dialog';
 import { AddingFoldersWhitelistDialog } from '@/widgets/adding-folders-whitelist-dialog';
+import { StandardWhitelistDialog } from '@/widgets/standard-whitelist-dialog';
 import { GameServers } from '@/widgets/game-servers';
 import { EditProfileForm } from '@/features/edit-profile-form';
 import { Section } from '@/entities/Section';
@@ -183,6 +184,7 @@ export const ProfilePage = ({ params }: { params: { name: string } }) => {
                   profileName={profile.profileName}
                   files={profile.files}
                 />
+                <StandardWhitelistDialog profile={profile} />
                 {!!Object.keys(rowSelection).length && (
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
@@ -231,6 +233,7 @@ export const ProfilePage = ({ params }: { params: { name: string } }) => {
             <div className="hidden md:flex flex-col gap-3">
               <div className={classes.tabs__whitelist}>
                 <AddingFoldersWhitelistDialog profileName={profile.profileName} />
+                <StandardWhitelistDialog profile={profile} />
                 {!!Object.keys(rowSelection).length && (
                   <AlertDialog>
                     <AlertDialogTrigger asChild>

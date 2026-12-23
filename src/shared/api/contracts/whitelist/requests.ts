@@ -1,4 +1,8 @@
-import { FileListBaseEntity, FileListFolderBaseEntity } from '@/shared/api/contracts';
+import {
+  FileListBaseEntity,
+  FileListFolderBaseEntity,
+  StandardWhitelistEntity,
+} from '@/shared/api/contracts';
 import { ResponseBaseEntity } from '@/shared/api/schemas';
 
 // Добавление файлов в whitelist
@@ -16,3 +20,10 @@ export type TPostWhitelistFolderResponse = ResponseBaseEntity & {};
 // Удаление папок в whitelist
 export type TDeleteWhitelistFolderRequest = FileListFolderBaseEntity[];
 export type TDeleteWhitelistFolderResponse = ResponseBaseEntity & {};
+
+// Стандартный набор whitelist
+export type TGetStandardWhitelistResponse = ResponseBaseEntity & { data: StandardWhitelistEntity };
+export type TPostStandardWhitelistRequest = {
+  folders: TPostWhitelistFolderRequest;
+  files: TPostWhitelistFileRequest;
+};

@@ -6,6 +6,8 @@ import {
   TDeleteWhitelistFileResponse,
   TDeleteWhitelistFolderRequest,
   TDeleteWhitelistFolderResponse,
+  TGetStandardWhitelistResponse,
+  TPostStandardWhitelistRequest,
   TPostWhitelistFileRequest,
   TPostWhitelistFileResponse,
   TPostWhitelistFolderRequest,
@@ -40,6 +42,18 @@ class WhitelistService {
     return await $api.delete<TDeleteWhitelistFolderResponse>(this.BASE_URL_FOLDER, {
       data: params,
     });
+  }
+
+  async getStandard(profileName: string): Promise<AxiosResponse<TGetStandardWhitelistResponse>> {
+    return await $api.get<TGetStandardWhitelistResponse>(
+      `/profiles/${encodeURIComponent(profileName)}/whitelist/standard`,
+    );
+  }
+
+  async appendStandard({ folders, files }: TPostStandardWhitelistRequest): Promise<void> {
+    // One after another: both requests save the same profile.
+    if (folders.length > 0) await this.appendFolder(folders);
+    if (files.length > 0) await this.appendFiles(files);
   }
 }
 
